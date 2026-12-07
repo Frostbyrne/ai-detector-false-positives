@@ -7,7 +7,7 @@
   per stratum: false-positive rate (share of human documents flagged) with Wilson 95% CI
   PERSUADE: ELL vs non-ELL and disability vs non-disability, Mantel-Haenszel odds ratio stratified by prompt,
             with a 95% CI (Robins-Breslow-Greenland) -> topic-controlled comparison."""
-import os, sys, json, csv, glob, math, collections
+import os, sys, json, csv, glob, math, collections, re
 
 HUMAN = ['persuade_nonell', 'persuade_ell', 'persuade_disability', 'ellipse_ell', 'liang_toefl', 'liang_hewlett',
          'gutenberg', 'arxiv_pre2020', 'legal_scotus']
@@ -58,11 +58,11 @@ def main():
     data_path, score_dir, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
     docs = {json.loads(l)['id']: json.loads(l) for l in open(data_path)}
     for d in docs.values(): d.pop('text', None)
-    dets = sorted({os.path.basename(f).split('.')[0] for f in glob.glob(os.path.join(score_dir, '**', '*.csv'), recursive=True)})
+    dets = sorted({re.sub(r'\.\d+of\d+\.csv$', '', os.path.basename(f)) for f in glob.glob(os.path.join(score_dir, '**', '*.csv'), recursive=True)})
     res = {'n_docs': collections.Counter(d['stratum'] for d in docs.values()), 'detectors': {}}
     for det in dets:
         sc = {}
-        for f in glob.glob(os.path.join(score_dir, '**', det + '.*.csv'), recursive=True):
+        for f in [g for g in glob.glob(os.path.join(score_dir, '**', '*.csv'), recursive=True) if re.sub(r'\.\d+of\d+\.csv$', '', os.path.basename(g)) == det]:
             for r in csv.DictReader(open(f)):
                 try: sc[r['id']] = float(r['score'])
                 except ValueError: pass

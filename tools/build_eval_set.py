@@ -78,7 +78,7 @@ def gutenberg():
         w = t.split()
         if len(w) < 5000: continue
         start = rng.randrange(1000, len(w) - 1000)     # skip front matter / licence
-        add('gutenberg', x.get('id', k), ' '.join(w[start:start + WORDS + 10])); k += 1
+        add('gutenberg', f"{x.get('id', 'g')}-{k}", ' '.join(w[start:start + WORDS + 10])); k += 1
         if k >= N: break
 
 
@@ -103,14 +103,14 @@ def legal():
 
 
 def raid():
-    hk = ak = 0
-    for x in hf_stream('liamdugan/raid', split='train', n=1500000):
+    hk = ak = 0; NC = int(os.environ.get('NCAL', 1500))
+    for x in hf_stream('liamdugan/raid', split='train', n=3000000):
         if x.get('attack') != 'none' or x.get('domain') not in ('abstracts', 'books', 'news', 'reddit', 'reviews', 'wiki'): continue
         if x.get('model') == 'human':
-            if hk < N and rng.random() < 0.3: add('raid_human', x['id'], x['generation'], domain=x['domain']); hk += 1
+            if hk < NC and rng.random() < 0.3: add('raid_human', x['id'], x['generation'], domain=x['domain']); hk += 1
         elif x.get('model') in ('chatgpt', 'gpt4', 'llama-chat', 'mistral-chat', 'cohere-chat') and x.get('decoding') == 'greedy' and x.get('repetition_penalty') == 'no':
-            if ak < N and rng.random() < 0.1: add('raid_ai', x['id'], x['generation'], domain=x['domain'], model=x['model']); ak += 1
-        if hk >= N and ak >= N: break
+            if ak < NC and rng.random() < 0.1: add('raid_ai', x['id'], x['generation'], domain=x['domain'], model=x['model']); ak += 1
+        if hk >= NC and ak >= NC: break
 
 
 for f in [liang, ellipse, persuade, gutenberg, arxiv, legal, raid]:
