@@ -42,6 +42,7 @@ def run_classifier(name, docs, out):
             if logits.shape[-1] == 1: p = torch.sigmoid(logits[:, 0])
             else: p = torch.softmax(logits, -1)[:, ai]
             for d, s in zip(batch, p.tolist()): out.writerow([d['id'], s])
+            sys.stdout.flush()
     return meta
 
 
@@ -78,20 +79,30 @@ def run_binoculars(docs, out, obs='Qwen/Qwen2.5-0.5B', perf='Qwen/Qwen2.5-0.5B-I
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--detector', required=True); ap.add_argument('--data', default='eval_set.jsonl')
     ap.add_argument('--shard', default='0/1'); ap.add_argument('--outdir', default='scores')
+    ap.add_argument('--skip-dir', default='', help='directory of earlier score CSVs; documents already scored there are skipped')
     a = ap.parse_args()
     i, n = map(int, a.shard.split('/'))
     docs = [json.loads(l) for l in open(a.data)]
+    if a.skip_dir and os.path.isdir(a.skip_dir):
+        done = set()
+        for fn in os.listdir(a.skip_dir):
+            if fn.endswith('.csv'):
+                done.update(r['id'] for r in csv.DictReader(open(os.path.join(a.skip_dir, fn))))
+        docs = [d for d in docs if d['id'] not in done]
+    import random
+    random.Random(20261207).shuffle(docs)      # so a timeout never leaves one group unscored
     docs = docs[i::n]
     os.makedirs(a.outdir, exist_ok=True)
     t = time.time()
-    with open(os.path.join(a.outdir, f'{a.detector}.{i}of{n}.csv'), 'w', newline='') as f:
+    tag = 'r' if a.skip_dir else ''
+    with open(os.path.join(a.outdir, f'{a.detector}.{tag}{i}of{n}.csv'), 'w', newline='', buffering=1) as f:   # line-buffered: a timeout loses at most one row
         w = csv.writer(f); w.writerow(['id', 'score'])
         if a.detector in CLASSIFIERS: meta = run_classifier(a.detector, docs, w)
         elif a.detector == 'fast-detectgpt-gptneo125m': meta = run_fastdetect(docs, w)
         elif a.detector == 'binoculars-qwen0.5b': meta = run_binoculars(docs, w)
         else: raise SystemExit('unknown detector')
     meta.update({'detector': a.detector, 'n_docs': len(docs), 'seconds': round(time.time() - t)})
-    json.dump(meta, open(os.path.join(a.outdir, f'{a.detector}.{i}of{n}.meta.json'), 'w'), indent=1)
+    json.dump(meta, open(os.path.join(a.outdir, f'{a.detector}.{tag}{i}of{n}.meta.json'), 'w'), indent=1)
     print(meta)
 
 

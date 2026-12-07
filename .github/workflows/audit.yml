@@ -83,9 +83,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: art
-      - run: python -I tools/analyze.py art/eval-set/eval_set.jsonl art results
+      - run: python -I tools/analyze.py art/eval-set/eval_set.jsonl art results && python -I tools/report.py results/summary.json results/RESULTS.md
       - uses: actions/upload-artifact@v4
         with:
           name: results
-          path: results/
+          path: |
+            results/
+            art/**/*.meta.json
 

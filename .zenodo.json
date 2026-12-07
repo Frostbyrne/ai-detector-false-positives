@@ -1,0 +1,6 @@
+{"title": "AI-text detector false positives: a calibrated open audit",
+ "upload_type": "dataset",
+ "description": "False-positive rates of open AI-text detectors on pre-ChatGPT human writing, at thresholds frozen on RAID. Document IDs and scores only; texts are fetched from their sources.",
+ "creators": [{"name": "Frostbyrne"}],
+ "license": "MIT",
+ "keywords": ["AI text detection", "false positives", "English language learners", "calibration"]}
