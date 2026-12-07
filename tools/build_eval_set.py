@@ -48,7 +48,7 @@ def persuade():
 def ellipse():
     t = get('https://raw.githubusercontent.com/scrosseye/ELLIPSE-Corpus/main/ELLIPSE_Final_github_train.csv').decode('utf-8', 'replace')
     r = list(csv.DictReader(io.StringIO(t))); rng.shuffle(r)
-    tc = next(c for c in r[0] if 'text' in c.lower())
+    tc = 'full_text' if 'full_text' in r[0] else next(c for c in r[0] if 'text' in c.lower() and 'id' not in c.lower())
     for x in r[:N]: add('ellipse_ell', x.get('text_id_kaggle') or x.get('Filename') or len(rows), x[tc], prompt=x.get('prompt'), grade=x.get('Grade'))
 
 
@@ -104,7 +104,7 @@ def legal():
 
 def raid():
     hk = ak = 0
-    for x in hf_stream('liamdugan/raid', split='train', n=400000):
+    for x in hf_stream('liamdugan/raid', split='train', n=1500000):
         if x.get('attack') != 'none' or x.get('domain') not in ('abstracts', 'books', 'news', 'reddit', 'reviews', 'wiki'): continue
         if x.get('model') == 'human':
             if hk < N and rng.random() < 0.3: add('raid_human', x['id'], x['generation'], domain=x['domain']); hk += 1
