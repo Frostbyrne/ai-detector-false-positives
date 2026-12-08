@@ -1,0 +1,12 @@
+{
+ "model": "fakespot-ai/roberta-base-ai-text-detection-v1",
+ "labels": {
+  "0": "human",
+  "1": "ai"
+ },
+ "ai_index": 1,
+ "ai_label_rule": "name",
+ "detector": "fakespot-roberta",
+ "n_docs": 5879,
+ "seconds": 1072
+}

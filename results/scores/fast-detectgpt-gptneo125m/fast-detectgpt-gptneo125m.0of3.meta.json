@@ -1,0 +1,7 @@
+{
+ "model": "EleutherAI/gpt-neo-125m",
+ "method": "Fast-DetectGPT analytic, scorer=sampler",
+ "detector": "fast-detectgpt-gptneo125m",
+ "n_docs": 1960,
+ "seconds": 929
+}
