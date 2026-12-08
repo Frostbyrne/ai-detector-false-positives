@@ -58,11 +58,11 @@ def main():
     data_path, score_dir, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
     docs = {json.loads(l)['id']: json.loads(l) for l in open(data_path)}
     for d in docs.values(): d.pop('text', None)
-    dets = sorted({re.sub(r'\.r?\d+of\d+\.csv$', '', os.path.basename(f)) for f in glob.glob(os.path.join(score_dir, '**', '*.csv'), recursive=True)})
+    dets = sorted({re.sub(r'\.[rf]?\d+of\d+\.csv$', '', os.path.basename(f)) for f in glob.glob(os.path.join(score_dir, '**', '*.csv'), recursive=True)})
     res = {'n_docs': collections.Counter(d['stratum'] for d in docs.values()), 'detectors': {}}
     for det in dets:
         sc = {}
-        for f in [g for g in glob.glob(os.path.join(score_dir, '**', '*.csv'), recursive=True) if re.sub(r'\.r?\d+of\d+\.csv$', '', os.path.basename(g)) == det]:
+        for f in [g for g in glob.glob(os.path.join(score_dir, '**', '*.csv'), recursive=True) if re.sub(r'\.[rf]?\d+of\d+\.csv$', '', os.path.basename(g)) == det]:
             for r in csv.DictReader(open(f)):
                 try: sc[r['id']] = float(r['score'])
                 except ValueError: pass

@@ -1,0 +1,56 @@
+name: lengthmatch
+# Length-matched control: comparison groups cut to the TOEFL essays' word counts (tools/length_matched.py).
+on:
+  workflow_dispatch:
+    inputs:
+      eval_run_id:
+        description: "run id whose eval-set artifact to reuse"
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        include:
+          - {det: binoculars-qwen0.5b, shard: "0/5"}
+          - {det: binoculars-qwen0.5b, shard: "1/5"}
+          - {det: binoculars-qwen0.5b, shard: "2/5"}
+          - {det: binoculars-qwen0.5b, shard: "3/5"}
+          - {det: binoculars-qwen0.5b, shard: "4/5"}
+          - {det: fakespot-roberta, shard: "0/1"}
+          - {det: oxidane-tmr, shard: "0/2"}
+          - {det: oxidane-tmr, shard: "1/2"}
+          - {det: tabularisai-modernbert, shard: "0/2"}
+          - {det: tabularisai-modernbert, shard: "1/2"}
+          - {det: roberta-openai-base, shard: "0/1"}
+          - {det: hellosimpleai-chatgpt-roberta, shard: "0/1"}
+          - {det: roberta-openai-large, shard: "0/2"}
+          - {det: roberta-openai-large, shard: "1/2"}
+          - {det: fast-detectgpt-gptneo125m, shard: "0/2"}
+          - {det: fast-detectgpt-gptneo125m, shard: "1/2"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: eval-set
+          run-id: ${{ github.event.inputs.eval_run_id }}
+          github-token: ${{ github.token }}
+      - run: python -I tools/length_matched.py eval_set.jsonl eval_short.jsonl
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers>=4.48" sentencepiece
+      - run: mkdir -p results/scores_short/${{ matrix.det }} && timeout 1600 python -I tools/score.py --detector ${{ matrix.det }} --data eval_short.jsonl --shard ${{ matrix.shard }} --skip-dir results/scores_short/${{ matrix.det }} --outdir scores || echo "scoring failed or timed out"
+      - id: n
+        run: echo "name=short-${{ matrix.det }}-$(echo ${{ matrix.shard }} | tr '/' 'o')" >> $GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.n.outputs.name }}
+          path: scores/

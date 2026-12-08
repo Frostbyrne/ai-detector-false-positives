@@ -1,0 +1,12 @@
+{
+ "model": "openai-community/roberta-large-openai-detector",
+ "labels": {
+  "0": "label_0",
+  "1": "label_1"
+ },
+ "ai_index": 1,
+ "ai_label_rule": "assumed LABEL_1 = AI",
+ "detector": "roberta-openai-large",
+ "n_docs": 566,
+ "seconds": 807
+}
