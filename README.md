@@ -87,6 +87,10 @@ python -I tools/analyze_short.py eval_set.jsonl results/scores results/scores_sh
 Per-document scores for every detector are in `results/scores/` and `results/scores_short/`. Documents scored twice
 agree to within 5×10⁻⁵.
 
+## Cite
+
+See `CITATION.cff` (release v1.0.0). There is no DOI yet: Zenodo archiving has to be switched on for this repository by its owner. The `.zenodo.json` metadata is ready for when it is.
+
 ## Prior work
 
 - Liang et al. 2023, *Patterns* (TOEFL essays; seven detectors; default thresholds).
