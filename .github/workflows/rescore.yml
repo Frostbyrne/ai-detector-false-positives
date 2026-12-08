@@ -18,26 +18,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {det: binoculars-qwen0.5b, shard: "0/8"}
-          - {det: binoculars-qwen0.5b, shard: "1/8"}
-          - {det: binoculars-qwen0.5b, shard: "2/8"}
-          - {det: binoculars-qwen0.5b, shard: "3/8"}
-          - {det: binoculars-qwen0.5b, shard: "4/8"}
-          - {det: binoculars-qwen0.5b, shard: "5/8"}
-          - {det: binoculars-qwen0.5b, shard: "6/8"}
-          - {det: binoculars-qwen0.5b, shard: "7/8"}
-          - {det: oxidane-tmr, shard: "0/2"}
-          - {det: oxidane-tmr, shard: "1/2"}
-          - {det: tabularisai-modernbert, shard: "0/2"}
-          - {det: tabularisai-modernbert, shard: "1/2"}
-          - {det: rasbt-modernbert, shard: "0/4"}
-          - {det: rasbt-modernbert, shard: "1/4"}
-          - {det: rasbt-modernbert, shard: "2/4"}
-          - {det: rasbt-modernbert, shard: "3/4"}
-          - {det: roberta-openai-base, shard: "0/2"}
-          - {det: roberta-openai-base, shard: "1/2"}
+          - {det: binoculars-qwen0.5b, shard: "0/4"}
+          - {det: binoculars-qwen0.5b, shard: "1/4"}
+          - {det: binoculars-qwen0.5b, shard: "2/4"}
+          - {det: binoculars-qwen0.5b, shard: "3/4"}
           - {det: roberta-openai-large, shard: "0/2"}
           - {det: roberta-openai-large, shard: "1/2"}
+          - {det: rasbt-modernbert, shard: "0/2"}
+          - {det: rasbt-modernbert, shard: "1/2"}
+          - {det: tabularisai-modernbert, shard: "0/1"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

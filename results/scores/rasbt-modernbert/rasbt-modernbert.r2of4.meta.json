@@ -1,0 +1,12 @@
+{
+ "model": "rasbt/ai-text-detector-modernbert",
+ "labels": {
+  "0": "human",
+  "1": "ai"
+ },
+ "ai_index": 1,
+ "ai_label_rule": "name",
+ "detector": "rasbt-modernbert",
+ "n_docs": 1470,
+ "seconds": 404
+}

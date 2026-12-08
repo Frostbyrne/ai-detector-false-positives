@@ -1,0 +1,12 @@
+{
+ "model": "Oxidane/tmr-ai-text-detector",
+ "labels": {
+  "0": "human",
+  "1": "ai"
+ },
+ "ai_index": 1,
+ "ai_label_rule": "name",
+ "detector": "oxidane-tmr",
+ "n_docs": 2939,
+ "seconds": 1218
+}
