@@ -1,0 +1,12 @@
+{
+ "model": "Hello-SimpleAI/chatgpt-detector-roberta",
+ "labels": {
+  "0": "human",
+  "1": "chatgpt"
+ },
+ "ai_index": 1,
+ "ai_label_rule": "name",
+ "detector": "hellosimpleai-chatgpt-roberta",
+ "n_docs": 4112,
+ "seconds": 829
+}

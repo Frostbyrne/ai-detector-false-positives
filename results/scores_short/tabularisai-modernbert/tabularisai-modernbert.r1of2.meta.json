@@ -1,0 +1,12 @@
+{
+ "model": "tabularisai/ai-text-detection",
+ "labels": {
+  "0": "label_0",
+  "1": "label_1"
+ },
+ "ai_index": 1,
+ "ai_label_rule": "assumed LABEL_1 = AI",
+ "detector": "tabularisai-modernbert",
+ "n_docs": 2056,
+ "seconds": 682
+}

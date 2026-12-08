@@ -1,0 +1,12 @@
+{
+ "model": "openai-community/roberta-base-openai-detector",
+ "labels": {
+  "0": "fake",
+  "1": "real"
+ },
+ "ai_index": 0,
+ "ai_label_rule": "name",
+ "detector": "roberta-openai-base",
+ "n_docs": 4112,
+ "seconds": 360
+}

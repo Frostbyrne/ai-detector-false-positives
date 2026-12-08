@@ -18,22 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {det: binoculars-qwen0.5b, shard: "0/5"}
-          - {det: binoculars-qwen0.5b, shard: "1/5"}
-          - {det: binoculars-qwen0.5b, shard: "2/5"}
-          - {det: binoculars-qwen0.5b, shard: "3/5"}
-          - {det: binoculars-qwen0.5b, shard: "4/5"}
-          - {det: fakespot-roberta, shard: "0/1"}
-          - {det: oxidane-tmr, shard: "0/2"}
-          - {det: oxidane-tmr, shard: "1/2"}
-          - {det: tabularisai-modernbert, shard: "0/2"}
-          - {det: tabularisai-modernbert, shard: "1/2"}
-          - {det: roberta-openai-base, shard: "0/1"}
-          - {det: hellosimpleai-chatgpt-roberta, shard: "0/1"}
-          - {det: roberta-openai-large, shard: "0/2"}
-          - {det: roberta-openai-large, shard: "1/2"}
-          - {det: fast-detectgpt-gptneo125m, shard: "0/2"}
-          - {det: fast-detectgpt-gptneo125m, shard: "1/2"}
+          - {det: binoculars-qwen0.5b, shard: "0/3"}
+          - {det: binoculars-qwen0.5b, shard: "1/3"}
+          - {det: binoculars-qwen0.5b, shard: "2/3"}
+          - {det: roberta-openai-large, shard: "0/1"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
