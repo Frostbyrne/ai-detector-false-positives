@@ -1,0 +1,8 @@
+{
+ "observer": "Qwen/Qwen2.5-0.5B",
+ "performer": "Qwen/Qwen2.5-0.5B-Instruct",
+ "score": "-(log ppl / cross ppl); higher = more AI-like",
+ "detector": "binoculars-qwen0.5b",
+ "n_docs": 249,
+ "seconds": 286
+}

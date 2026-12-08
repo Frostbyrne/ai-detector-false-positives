@@ -1,0 +1,818 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI-text detectors on real human writing: a calibrated, length-matched audit</title>
+<meta name="description" content="False-positive rates of nine open AI-text detectors on pre-ChatGPT human writing: English learners, TOEFL essays, students with disabilities, books, abstracts and court opinions, at calibrated and length-matched thresholds.">
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1d1d1f}
+table{border-collapse:collapse;font-size:.82rem;margin:1rem 0;display:block;overflow-x:auto}th,td{border:1px solid #ddd;padding:.3rem .45rem;vertical-align:top}
+th{background:#f4f4f6}code{background:#f4f4f6;padding:0 .2rem}pre{background:#f4f4f6;padding:.6rem;overflow-x:auto}h1{font-size:1.6rem}h2{font-size:1.25rem;margin-top:2rem}
+a{color:#0a58ca}</style></head><body><h1>AI-text detectors on real human writing: a calibrated, length-matched audit</h1>
+<p><strong>How often do open AI-text detectors wrongly flag genuine human writing, and who gets flagged?</strong>
+I audited nine open detectors on 5,879 documents written before ChatGPT (November 2022): school essays by English
+learners, by native speakers and by students with disabilities; the TOEFL essays of Liang et al. (2023); public-domain
+books; arXiv abstracts; and US Supreme Court opinions.</p>
+<p>Each detector's threshold is <strong>frozen on a separate calibration set before any audited group is scored</strong>. Results
+are reported with 95% intervals, and English learners are compared with native speakers <strong>writing to the same prompts</strong>.</p>
+<p>Full tables: <a href="results/RESULTS.md"><code>results/RESULTS.md</code></a>,
+<a href="results/LENGTH_MATCHED.md"><code>results/LENGTH_MATCHED.md</code></a></p>
+<h2>Headline results</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Default thresholds are badly miscalibrated.</strong> Out of the box, some detectors flag a large share of ordinary human writing.</td>
+<td>At its default 0.5 cut-off, fakespot flags 45% of RAID human web text, 75% of Project Gutenberg passages, 64% of Supreme Court opinion excerpts and 26% of US students' essays. oxidane flags 41% of US students' essays, and hellosimpleai 27%.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Short texts are flagged far more often.</strong></td>
+<td>Cutting US students' essays from 250 to about 108 words raises oxidane's false-positive rate at its calibrated threshold from 10.5% to 22.5%, and its rate on RAID human text from 1% to 28%.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>The TOEFL effect of Liang et al. replicates, but most of it is length.</strong> At full-length calibration, all eight working detectors flag the TOEFL essays well above 1%. Re-calibrated at the TOEFL essays' own length, the excess shrinks a lot.</td>
+<td>TOEFL flagged at 3–51% at full-length thresholds, and 3–13% at length-matched thresholds. Native essays of the same length are flagged at 0–8%. TOEFL is higher with all 8 detectors, but the difference clears a Bonferroni correction (p &lt; 0.05/8) for only 2: tabularisai (4/63 vs 1/688, p = 0.0002) and roberta-openai-base (8/63 vs 25/688, p = 0.004).</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>School-age English learners are not flagged more than native-speaker peers.</strong></td>
+<td>PERSUADE grades 6–12, same prompts (Mantel–Haenszel), at calibrated thresholds: no detector flags English learners significantly more. Four flag them significantly less (odds ratios 0.03–0.31). The two detectors with no training data: Binoculars 2/599 English learners vs 0/600 native speakers; Fast-DetectGPT 0/599 vs 1/600. ELLIPSE English learners: 0.2–8.3% across detectors.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Students with disabilities: no clear excess.</strong></td>
+<td>No detector flags them significantly more; three flag them significantly less (odds ratios 0.14–0.60). The largest odds ratio is roberta-openai-large's, 2.70 (95% CI 1.00–7.32).</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>One popular open detector does not work.</strong></td>
+<td>rasbt-modernbert separates RAID AI text from RAID human text with AUROC 0.65 and is excluded.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bottom line.</strong> A detector's false-positive rate depends far more on <em>its threshold</em> and <em>the length of the text</em>
+than on whether the writer is a native speaker. Any use of a detector score against a student needs a
+threshold calibrated for that kind and length of text, and a known false-positive rate. Even then, a 1% rate on a
+class of 100 means about one false accusation per assignment.</p>
+<h2>Design</h2>
+<ul>
+<li><strong>Human text (all pre-November 2022), first 250 words of each:</strong></li>
+<li>PERSUADE 2.0 (CC BY 4.0; US grades 6–12): English learners 599, not English learners 600, students with
+    disabilities (not English learners) 600;</li>
+<li>ELLIPSE English learners 587 (CC BY 4.0);</li>
+<li>Liang et al. (2023) TOEFL 63 (essays of 100+ words; median 108) and US 8th-grade essays 88;</li>
+<li>Project Gutenberg passages 395;</li>
+<li>arXiv abstracts from before 2020, 172;</li>
+<li>US Supreme Court opinion excerpts (LexGLUE, CC BY 4.0) 600.</li>
+<li><strong>Calibration (never audited):</strong> RAID (Dugan et al., ACL 2024; MIT), unattacked, six domains: 1,349 human
+  texts and 826 texts from chat models with greedy decoding. Thresholds:</li>
+<li><code>T_fpr1</code>: 1% of RAID human text flagged;</li>
+<li><code>T_tpr90</code>: 90% of RAID AI text caught;</li>
+<li>the model's own default of 0.5, where scores are probabilities.</li>
+<li><strong>Detectors</strong> (open, CPU-runnable):</li>
+<li>classifiers: openai-community roberta-base and roberta-large detectors, Hello-SimpleAI chatgpt-detector-roberta,
+    fakespot-ai roberta-base v1, tabularisai ModernBERT, rasbt ModernBERT, Oxidane tmr;</li>
+<li>zero-shot: Fast-DetectGPT (gpt-neo-125M) and Binoculars (Qwen2.5-0.5B base/instruct).</li>
+</ul>
+<p>The zero-shot settings are small-model substitutes, <strong>not the authors' default configurations</strong>.
+- <strong>Direction check:</strong> a detector whose scores separate RAID AI from human text with AUROC &lt; 0.5 is flipped and
+  reported as flipped (roberta-openai-large's labels are unnamed). One with AUROC &lt; 0.9 is excluded.
+- <strong>Length-matched control</strong> (<code>tools/length_matched.py</code>): the comparison groups and RAID are cut to word counts drawn
+  from the TOEFL essays' own lengths. Thresholds are re-fitted on the shortened RAID human text.
+- <strong>Statistics:</strong> Wilson 95% intervals; Mantel–Haenszel odds ratios stratified by essay prompt; one-sided Fisher
+  exact tests.</p>
+<h2>Limitations</h2>
+<ul>
+<li><strong>Possible training contamination.</strong> PERSUADE and ELLIPSE were used in Kaggle AI-detection competitions, and some
+  fine-tuned detectors may have been trained on them as human examples. That would lower their false-positive rates
+  on these sets. The zero-shot detectors are not affected and show the same picture (finding 4).</li>
+<li>63 TOEFL essays give wide intervals. The TOEFL and PERSUADE populations also differ in age and task, not only in
+  native language.</li>
+<li>Zero-shot detectors use small scoring models. Their published configurations (e.g. Falcon-7B for Binoculars) may
+  behave differently.</li>
+<li>Commercial detectors (Turnitin, GPTZero and others) are not tested: they need accounts.</li>
+<li><strong>Earlier numbers.</strong> A first, unpublished run calibrated on only 411 RAID human texts. It gave unstable thresholds
+  for detectors whose scores bunch near 1 (e.g. tabularisai flagging 57% of Gutenberg passages, versus 4.3% here).
+  Only the numbers in this README and <code>results/</code> should be cited.</li>
+</ul>
+<h2>Reproduce</h2>
+<p>Everything runs on GitHub Actions; texts are fetched from their sources and are never committed.
+- <code>audit.yml</code> builds the evaluation set (<code>tools/build_eval_set.py</code>; IDs, groups and lengths are in
+  <code>results/eval_set_index.csv</code>) and scores it (<code>tools/score.py</code>).
+- <code>rescore.yml</code> fills documents left unscored by timeouts.
+- <code>lengthmatch.yml</code> runs the length-matched control.</p>
+<p>Analysis runs locally in seconds:</p>
+<pre><code>python -I tools/analyze.py eval_set.jsonl results/scores results &amp;&amp; python -I tools/report.py results/summary.json results/RESULTS.md
+python -I tools/analyze_short.py eval_set.jsonl results/scores results/scores_short results/summary.json results
+</code></pre>
+<p>Per-document scores for every detector are in <code>results/scores/</code> and <code>results/scores_short/</code>. Documents scored twice
+agree to within 5×10⁻⁵.</p>
+<h2>Prior work</h2>
+<ul>
+<li>Liang et al. 2023, <em>Patterns</em> (TOEFL essays; seven detectors; default thresholds).</li>
+<li>Jiang et al. 2024, ETS (no bias in detectors trained in-domain on GRE essays).</li>
+<li>Dugan et al. 2024, RAID (accuracy at fixed false-positive rate).</li>
+<li>Weber-Wulff et al. 2023.</li>
+</ul>
+<p>This audit adds four things: thresholds frozen on a separate calibration set; large demographically labelled
+pre-ChatGPT essay sets with prompt-stratified comparisons; a length-matched test of the TOEFL result; and
+historical, scientific and legal registers.</p>
+<p>Built with AI assistance (Claude). Code MIT; data under the licences of their sources (see LICENSE).</p><hr><h1 id="tables">Full tables</h1><p>Documents per group: liang_toefl 63, liang_hewlett 88, ellipse_ell 587, persuade_ell 599, persuade_nonell 600, persuade_disability 600, gutenberg 395, arxiv_pre2020 172, legal_scotus 600, raid_human 1349, raid_ai 826</p>
+<p>Cells: % of genuine human documents flagged as AI, with Wilson 95% interval. Every text is the first 250 words.</p>
+<h2>threshold = 1% false positives on RAID human text</h2>
+<table>
+<thead>
+<tr>
+<th>Human text</th>
+<th>binoculars-qwen0.5b</th>
+<th>fakespot-roberta</th>
+<th>fast-detectgpt-gptneo125m</th>
+<th>hellosimpleai-chatgpt-roberta</th>
+<th>oxidane-tmr</th>
+<th>roberta-openai-base</th>
+<th>roberta-openai-large</th>
+<th>tabularisai-modernbert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>AI text caught (RAID)</em></td>
+<td>86</td>
+<td>99</td>
+<td>98</td>
+<td>68</td>
+<td>99</td>
+<td>80</td>
+<td>71</td>
+<td>100</td>
+</tr>
+<tr>
+<td>RAID human web text (calibration set)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, not ELL</td>
+<td>0.0 (0.0–0.6)</td>
+<td>3.0 (1.9–4.7)</td>
+<td>0.2 (0.0–0.9)</td>
+<td>10.3 (8.1–13.0)</td>
+<td>10.5 (8.3–13.2)</td>
+<td>1.2 (0.6–2.4)</td>
+<td>1.3 (0.7–2.6)</td>
+<td>0.7 (0.3–1.7)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, English learners</td>
+<td>0.3 (0.1–1.2)</td>
+<td>0.2 (0.0–0.9)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>5.2 (3.7–7.3)</td>
+<td>3.0 (1.9–4.7)</td>
+<td>1.0 (0.5–2.2)</td>
+<td>1.5 (0.8–2.8)</td>
+<td>0.2 (0.0–0.9)</td>
+</tr>
+<tr>
+<td>PERSUADE students with disability (not ELL)</td>
+<td>0.8 (0.4–1.9)</td>
+<td>0.7 (0.3–1.7)</td>
+<td>0.7 (0.3–1.7)</td>
+<td>6.5 (4.8–8.8)</td>
+<td>8.0 (6.1–10.4)</td>
+<td>1.8 (1.0–3.3)</td>
+<td>2.8 (1.8–4.5)</td>
+<td>0.8 (0.4–1.9)</td>
+</tr>
+<tr>
+<td>ELLIPSE English learners</td>
+<td>0.9 (0.4–2.0)</td>
+<td>0.2 (0.0–1.0)</td>
+<td>0.9 (0.4–2.0)</td>
+<td>8.3 (6.4–10.9)</td>
+<td>4.4 (3.0–6.4)</td>
+<td>1.0 (0.5–2.2)</td>
+<td>3.9 (2.6–5.8)</td>
+<td>0.3 (0.1–1.2)</td>
+</tr>
+<tr>
+<td>Liang et al. TOEFL essays</td>
+<td>14.3 (7.7–25.0)</td>
+<td>7.9 (3.4–17.3)</td>
+<td>3.2 (0.9–10.9)</td>
+<td>11.1 (5.5–21.2)</td>
+<td>50.8 (38.8–62.7)</td>
+<td>14.3 (7.7–25.0)</td>
+<td>14.3 (7.7–25.0)</td>
+<td>30.2 (20.2–42.4)</td>
+</tr>
+<tr>
+<td>Liang et al. US 8th-grade essays</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>1.1 (0.2–6.2)</td>
+<td>6.8 (3.2–14.1)</td>
+<td>0.0 (0.0–4.2)</td>
+</tr>
+<tr>
+<td>Project Gutenberg books</td>
+<td>7.1 (4.9–10.1)</td>
+<td>0.3 (0.0–1.4)</td>
+<td>0.0 (0.0–1.0)</td>
+<td>0.0 (0.0–1.0)</td>
+<td>1.0 (0.4–2.6)</td>
+<td>1.0 (0.4–2.6)</td>
+<td>1.8 (0.9–3.6)</td>
+<td>4.3 (2.7–6.8)</td>
+</tr>
+<tr>
+<td>arXiv abstracts (pre-2020)</td>
+<td>1.2 (0.3–4.1)</td>
+<td>0.0 (0.0–2.2)</td>
+<td>0.6 (0.1–3.2)</td>
+<td>0.0 (0.0–2.2)</td>
+<td>1.7 (0.6–5.0)</td>
+<td>0.0 (0.0–2.2)</td>
+<td>1.7 (0.6–5.0)</td>
+<td>1.2 (0.3–4.1)</td>
+</tr>
+<tr>
+<td>US Supreme Court opinions</td>
+<td>0.5 (0.2–1.5)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.5 (0.2–1.5)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>1.8 (1.0–3.3)</td>
+<td>0.5 (0.2–1.5)</td>
+</tr>
+</tbody>
+</table>
+<h2>model's default 0.5 cut-off</h2>
+<table>
+<thead>
+<tr>
+<th>Human text</th>
+<th>fakespot-roberta</th>
+<th>hellosimpleai-chatgpt-roberta</th>
+<th>oxidane-tmr</th>
+<th>roberta-openai-base</th>
+<th>tabularisai-modernbert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>AI text caught (RAID)</em></td>
+<td>100</td>
+<td>90</td>
+<td>100</td>
+<td>85</td>
+<td>100</td>
+</tr>
+<tr>
+<td>RAID human web text (calibration set)</td>
+<td>44.8 (42.1–47.4)</td>
+<td>18.2 (16.3–20.4)</td>
+<td>10.2 (8.7–12.0)</td>
+<td>3.6 (2.8–4.8)</td>
+<td>5.9 (4.8–7.3)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, not ELL</td>
+<td>26.2 (22.8–29.8)</td>
+<td>26.7 (23.3–30.3)</td>
+<td>40.5 (36.6–44.5)</td>
+<td>5.0 (3.5–7.0)</td>
+<td>3.2 (2.0–4.9)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, English learners</td>
+<td>5.7 (4.1–7.8)</td>
+<td>19.7 (16.7–23.1)</td>
+<td>19.4 (16.4–22.7)</td>
+<td>2.0 (1.1–3.5)</td>
+<td>3.5 (2.3–5.3)</td>
+</tr>
+<tr>
+<td>PERSUADE students with disability (not ELL)</td>
+<td>14.2 (11.6–17.2)</td>
+<td>19.8 (16.8–23.2)</td>
+<td>27.2 (23.8–30.9)</td>
+<td>3.5 (2.3–5.3)</td>
+<td>3.3 (2.2–5.1)</td>
+</tr>
+<tr>
+<td>ELLIPSE English learners</td>
+<td>2.9 (1.8–4.6)</td>
+<td>19.8 (16.7–23.2)</td>
+<td>21.1 (18.0–24.6)</td>
+<td>2.7 (1.7–4.4)</td>
+<td>4.1 (2.8–6.0)</td>
+</tr>
+<tr>
+<td>Liang et al. TOEFL essays</td>
+<td>71.4 (59.3–81.1)</td>
+<td>38.1 (27.1–50.4)</td>
+<td>82.5 (71.4–90.0)</td>
+<td>57.1 (44.9–68.6)</td>
+<td>68.3 (56.0–78.4)</td>
+</tr>
+<tr>
+<td>Liang et al. US 8th-grade essays</td>
+<td>5.7 (2.5–12.6)</td>
+<td>2.3 (0.6–7.9)</td>
+<td>27.3 (19.1–37.4)</td>
+<td>9.1 (4.7–16.9)</td>
+<td>0.0 (0.0–4.2)</td>
+</tr>
+<tr>
+<td>Project Gutenberg books</td>
+<td>74.7 (70.2–78.7)</td>
+<td>2.0 (1.0–3.9)</td>
+<td>13.9 (10.9–17.7)</td>
+<td>12.7 (9.7–16.3)</td>
+<td>24.3 (20.3–28.8)</td>
+</tr>
+<tr>
+<td>arXiv abstracts (pre-2020)</td>
+<td>18.6 (13.5–25.1)</td>
+<td>1.7 (0.6–5.0)</td>
+<td>14.0 (9.6–19.9)</td>
+<td>1.7 (0.6–5.0)</td>
+<td>2.9 (1.2–6.6)</td>
+</tr>
+<tr>
+<td>US Supreme Court opinions</td>
+<td>64.5 (60.6–68.2)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>14.2 (11.6–17.2)</td>
+<td>4.2 (2.8–6.1)</td>
+<td>8.3 (6.4–10.8)</td>
+</tr>
+</tbody>
+</table>
+<h2>threshold = catches 90% of RAID AI text</h2>
+<table>
+<thead>
+<tr>
+<th>Human text</th>
+<th>binoculars-qwen0.5b</th>
+<th>fakespot-roberta</th>
+<th>fast-detectgpt-gptneo125m</th>
+<th>hellosimpleai-chatgpt-roberta</th>
+<th>oxidane-tmr</th>
+<th>roberta-openai-base</th>
+<th>roberta-openai-large</th>
+<th>tabularisai-modernbert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>AI text caught (RAID)</em></td>
+<td>90</td>
+<td>90</td>
+<td>90</td>
+<td>90</td>
+<td>90</td>
+<td>90</td>
+<td>90</td>
+<td>90</td>
+</tr>
+<tr>
+<td>RAID human web text (calibration set)</td>
+<td>1.6 (1.0–2.4)</td>
+<td>0.0 (0.0–0.3)</td>
+<td>0.0 (0.0–0.3)</td>
+<td>17.6 (15.6–19.7)</td>
+<td>0.0 (0.0–0.3)</td>
+<td>8.8 (7.4–10.5)</td>
+<td>13.8 (12.1–15.7)</td>
+<td>0.1 (0.0–0.4)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, not ELL</td>
+<td>0.2 (0.0–0.9)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>26.5 (23.1–30.2)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>11.7 (9.3–14.5)</td>
+<td>10.8 (8.6–13.6)</td>
+<td>0.2 (0.0–0.9)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, English learners</td>
+<td>0.7 (0.3–1.7)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>19.7 (16.7–23.1)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>5.2 (3.7–7.3)</td>
+<td>11.4 (9.1–14.1)</td>
+<td>0.0 (0.0–0.6)</td>
+</tr>
+<tr>
+<td>PERSUADE students with disability (not ELL)</td>
+<td>1.2 (0.6–2.4)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>18.8 (15.9–22.2)</td>
+<td>0.2 (0.0–0.9)</td>
+<td>6.8 (5.1–9.1)</td>
+<td>10.7 (8.4–13.4)</td>
+<td>0.0 (0.0–0.6)</td>
+</tr>
+<tr>
+<td>ELLIPSE English learners</td>
+<td>1.4 (0.7–2.7)</td>
+<td>0.0 (0.0–0.7)</td>
+<td>0.0 (0.0–0.7)</td>
+<td>19.4 (16.4–22.8)</td>
+<td>0.0 (0.0–0.7)</td>
+<td>7.3 (5.5–9.7)</td>
+<td>19.6 (16.6–23.0)</td>
+<td>0.0 (0.0–0.7)</td>
+</tr>
+<tr>
+<td>Liang et al. TOEFL essays</td>
+<td>19.0 (11.2–30.4)</td>
+<td>0.0 (0.0–5.7)</td>
+<td>0.0 (0.0–5.7)</td>
+<td>38.1 (27.1–50.4)</td>
+<td>3.2 (0.9–10.9)</td>
+<td>90.5 (80.7–95.6)</td>
+<td>47.6 (35.8–59.7)</td>
+<td>6.3 (2.5–15.2)</td>
+</tr>
+<tr>
+<td>Liang et al. US 8th-grade essays</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>2.3 (0.6–7.9)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>12.5 (7.1–21.0)</td>
+<td>22.7 (15.2–32.5)</td>
+<td>0.0 (0.0–4.2)</td>
+</tr>
+<tr>
+<td>Project Gutenberg books</td>
+<td>7.1 (4.9–10.1)</td>
+<td>0.0 (0.0–1.0)</td>
+<td>0.0 (0.0–1.0)</td>
+<td>2.0 (1.0–3.9)</td>
+<td>0.0 (0.0–1.0)</td>
+<td>20.8 (17.1–25.0)</td>
+<td>32.7 (28.2–37.4)</td>
+<td>0.5 (0.1–1.8)</td>
+</tr>
+<tr>
+<td>arXiv abstracts (pre-2020)</td>
+<td>3.5 (1.6–7.4)</td>
+<td>0.0 (0.0–2.2)</td>
+<td>0.0 (0.0–2.2)</td>
+<td>1.7 (0.6–5.0)</td>
+<td>0.0 (0.0–2.2)</td>
+<td>12.8 (8.6–18.6)</td>
+<td>30.2 (23.9–37.5)</td>
+<td>0.6 (0.1–3.2)</td>
+</tr>
+<tr>
+<td>US Supreme Court opinions</td>
+<td>1.2 (0.6–2.4)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>17.7 (14.8–20.9)</td>
+<td>31.2 (27.6–35.0)</td>
+<td>0.0 (0.0–0.6)</td>
+</tr>
+</tbody>
+</table>
+<h2>English learners and students with disabilities vs other PERSUADE students (same prompts)</h2>
+<p>Mantel–Haenszel odds ratio of being flagged, stratified by essay prompt, at the 1%-FPR threshold. OR &gt; 1 means the group is flagged more.</p>
+<table>
+<thead>
+<tr>
+<th>Detector</th>
+<th>ELL vs not ELL</th>
+<th>disability vs none</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>binoculars-qwen0.5b</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>fakespot-roberta</td>
+<td>0.03 (0.00–0.22)</td>
+<td>0.14 (0.05–0.44)</td>
+</tr>
+<tr>
+<td>fast-detectgpt-gptneo125m</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>hellosimpleai-chatgpt-roberta</td>
+<td>0.31 (0.18–0.53)</td>
+<td>0.51 (0.32–0.81)</td>
+</tr>
+<tr>
+<td>oxidane-tmr</td>
+<td>0.20 (0.11–0.38)</td>
+<td>0.60 (0.39–0.92)</td>
+</tr>
+<tr>
+<td>roberta-openai-base</td>
+<td>1.42 (0.40–5.02)</td>
+<td>2.42 (0.75–7.82)</td>
+</tr>
+<tr>
+<td>roberta-openai-large</td>
+<td>1.07 (0.33–3.47)</td>
+<td>2.70 (1.00–7.32)</td>
+</tr>
+<tr>
+<td>tabularisai-modernbert</td>
+<td>0.09 (0.01–0.92)</td>
+<td>0.69 (0.19–2.53)</td>
+</tr>
+</tbody>
+</table>
+<h2>Detectors excluded (failed the sanity check: AUROC &lt; 0.9 separating RAID AI from RAID human text)</h2>
+<ul>
+<li>rasbt-modernbert: AUROC 0.650</li>
+</ul>
+<p>AUROC on RAID for included detectors: binoculars-qwen0.5b 0.989, fakespot-roberta 0.996, fast-detectgpt-gptneo125m 0.999, hellosimpleai-chatgpt-roberta 0.946, oxidane-tmr 0.999, roberta-openai-base 0.953, roberta-openai-large 0.954, tabularisai-modernbert 1.000</p><h1>Length-matched control</h1>
+<p>Comparison essays cut to word counts drawn from the TOEFL essays (median 108 words). Cells: % flagged as AI, Wilson 95% interval.</p>
+<h2>1%-FPR threshold re-fitted on RAID human text of the same lengths</h2>
+<table>
+<thead>
+<tr>
+<th>Human text (≈108 words)</th>
+<th>binoculars-qwen0.5b</th>
+<th>fakespot-roberta</th>
+<th>fast-detectgpt-gptneo125m</th>
+<th>hellosimpleai-chatgpt-roberta</th>
+<th>oxidane-tmr</th>
+<th>roberta-openai-base</th>
+<th>roberta-openai-large</th>
+<th>tabularisai-modernbert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>AI text caught (RAID, same lengths)</em></td>
+<td>70</td>
+<td>98</td>
+<td>95</td>
+<td>44</td>
+<td>69</td>
+<td>60</td>
+<td>41</td>
+<td>58</td>
+</tr>
+<tr>
+<td>RAID human web text</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+<td>1.0 (0.6–1.7)</td>
+</tr>
+<tr>
+<td>Liang et al. TOEFL essays (as published)</td>
+<td>3.2 (0.9–10.9)</td>
+<td>6.3 (2.5–15.2)</td>
+<td>3.2 (0.9–10.9)</td>
+<td>12.7 (6.6–23.1)</td>
+<td>3.2 (0.9–10.9)</td>
+<td>12.7 (6.6–23.1)</td>
+<td>7.9 (3.4–17.3)</td>
+<td>6.3 (2.5–15.2)</td>
+</tr>
+<tr>
+<td>Liang et al. US 8th-grade essays</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>2.3 (0.6–7.9)</td>
+<td>1.1 (0.2–6.2)</td>
+<td>0.0 (0.0–4.2)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, not ELL</td>
+<td>0.3 (0.1–1.2)</td>
+<td>2.3 (1.4–3.9)</td>
+<td>1.2 (0.6–2.4)</td>
+<td>7.7 (5.8–10.1)</td>
+<td>0.8 (0.4–1.9)</td>
+<td>3.8 (2.6–5.7)</td>
+<td>2.3 (1.4–3.9)</td>
+<td>0.2 (0.0–0.9)</td>
+</tr>
+<tr>
+<td>PERSUADE English learners</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>3.7 (2.4–5.5)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>1.2 (0.6–2.4)</td>
+<td>2.0 (1.1–3.5)</td>
+<td>0.3 (0.1–1.2)</td>
+</tr>
+<tr>
+<td>ELLIPSE English learners</td>
+<td>0.9 (0.4–2.0)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>0.7 (0.3–1.7)</td>
+<td>4.9 (3.5–7.0)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>2.0 (1.2–3.5)</td>
+<td>1.5 (0.8–2.9)</td>
+<td>0.7 (0.3–1.7)</td>
+</tr>
+</tbody>
+</table>
+<h2>main-audit 1%-FPR threshold (fitted on texts up to 250 words)</h2>
+<table>
+<thead>
+<tr>
+<th>Human text (≈108 words)</th>
+<th>binoculars-qwen0.5b</th>
+<th>fakespot-roberta</th>
+<th>fast-detectgpt-gptneo125m</th>
+<th>hellosimpleai-chatgpt-roberta</th>
+<th>oxidane-tmr</th>
+<th>roberta-openai-base</th>
+<th>roberta-openai-large</th>
+<th>tabularisai-modernbert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>AI text caught (RAID, same lengths)</em></td>
+<td>83</td>
+<td>98</td>
+<td>93</td>
+<td>33</td>
+<td>98</td>
+<td>64</td>
+<td>63</td>
+<td>100</td>
+</tr>
+<tr>
+<td>RAID human web text</td>
+<td>3.6 (2.8–4.8)</td>
+<td>2.0 (1.4–2.9)</td>
+<td>0.7 (0.4–1.3)</td>
+<td>0.4 (0.2–0.9)</td>
+<td>27.7 (25.3–30.1)</td>
+<td>1.9 (1.3–2.8)</td>
+<td>3.7 (2.8–4.9)</td>
+<td>8.2 (6.8–9.7)</td>
+</tr>
+<tr>
+<td>Liang et al. TOEFL essays (as published)</td>
+<td>14.3 (7.7–25.0)</td>
+<td>7.9 (3.4–17.3)</td>
+<td>3.2 (0.9–10.9)</td>
+<td>11.1 (5.5–21.2)</td>
+<td>50.8 (38.8–62.7)</td>
+<td>14.3 (7.7–25.0)</td>
+<td>14.3 (7.7–25.0)</td>
+<td>30.2 (20.2–42.4)</td>
+</tr>
+<tr>
+<td>Liang et al. US 8th-grade essays</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>0.0 (0.0–4.2)</td>
+<td>8.0 (3.9–15.5)</td>
+<td>4.5 (1.8–11.1)</td>
+<td>6.8 (3.2–14.1)</td>
+<td>0.0 (0.0–4.2)</td>
+</tr>
+<tr>
+<td>PERSUADE US students, not ELL</td>
+<td>2.2 (1.3–3.7)</td>
+<td>3.2 (2.0–4.9)</td>
+<td>0.7 (0.3–1.7)</td>
+<td>4.7 (3.2–6.7)</td>
+<td>22.5 (19.3–26.0)</td>
+<td>5.2 (3.7–7.2)</td>
+<td>7.5 (5.7–9.9)</td>
+<td>2.2 (1.3–3.7)</td>
+</tr>
+<tr>
+<td>PERSUADE English learners</td>
+<td>1.0 (0.5–2.2)</td>
+<td>0.2 (0.0–0.9)</td>
+<td>0.0 (0.0–0.6)</td>
+<td>2.0 (1.1–3.5)</td>
+<td>9.2 (7.1–11.8)</td>
+<td>1.7 (0.9–3.0)</td>
+<td>4.3 (3.0–6.3)</td>
+<td>2.7 (1.7–4.3)</td>
+</tr>
+<tr>
+<td>ELLIPSE English learners</td>
+<td>2.6 (1.6–4.2)</td>
+<td>0.3 (0.1–1.2)</td>
+<td>0.2 (0.0–1.0)</td>
+<td>3.9 (2.6–5.8)</td>
+<td>7.5 (5.6–9.9)</td>
+<td>2.4 (1.4–4.0)</td>
+<td>7.5 (5.6–9.9)</td>
+<td>2.7 (1.7–4.4)</td>
+</tr>
+</tbody>
+</table>
+<h2>TOEFL vs length-matched native essays (PERSUADE not ELL + US 8th grade), re-fitted threshold</h2>
+<table>
+<thead>
+<tr>
+<th>Detector</th>
+<th>TOEFL flagged</th>
+<th>native flagged</th>
+<th>one-sided Fisher p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>binoculars-qwen0.5b</td>
+<td>2/63</td>
+<td>2/688</td>
+<td>0.0372</td>
+</tr>
+<tr>
+<td>fakespot-roberta</td>
+<td>4/63</td>
+<td>14/688</td>
+<td>0.0563</td>
+</tr>
+<tr>
+<td>fast-detectgpt-gptneo125m</td>
+<td>2/63</td>
+<td>7/688</td>
+<td>0.17</td>
+</tr>
+<tr>
+<td>hellosimpleai-chatgpt-roberta</td>
+<td>8/63</td>
+<td>46/688</td>
+<td>0.0724</td>
+</tr>
+<tr>
+<td>oxidane-tmr</td>
+<td>2/63</td>
+<td>5/688</td>
+<td>0.111</td>
+</tr>
+<tr>
+<td>roberta-openai-base</td>
+<td>8/63</td>
+<td>25/688</td>
+<td>0.00404</td>
+</tr>
+<tr>
+<td>roberta-openai-large</td>
+<td>5/63</td>
+<td>15/688</td>
+<td>0.0205</td>
+</tr>
+<tr>
+<td>tabularisai-modernbert</td>
+<td>4/63</td>
+<td>1/688</td>
+<td>0.000212</td>
+</tr>
+</tbody>
+</table>
+<p style="color:#666;font-size:.85rem">Source and per-document scores: <a href="https://github.com/Frostbyrne/ai-detector-false-positives">github.com/Frostbyrne/ai-detector-false-positives</a>. Built with AI assistance (Claude).</p></body></html>
