@@ -10,3 +10,4 @@ repository-code: "https://github.com/Frostbyrne/ai-detector-false-positives"
 url: "https://frostbyrne.github.io/ai-detector-false-positives/"
 abstract: "False-positive rates of nine open AI-text detectors on pre-ChatGPT human writing (English learners, students with disabilities, TOEFL essays, public-domain books, arXiv abstracts, US Supreme Court opinions), at thresholds frozen on RAID before the audited groups were scored, with Wilson 95% intervals and prompt-stratified comparisons."
 keywords: [AI text detection, false positives, fairness, English language learners, calibration]
+doi: "10.5281/zenodo.25011701"
