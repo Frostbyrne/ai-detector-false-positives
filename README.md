@@ -1,5 +1,7 @@
 # AI-text detectors on real human writing: a calibrated, length-matched audit
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25011701.svg)](https://doi.org/10.5281/zenodo.25011701)
+
 **How often do open AI-text detectors wrongly flag genuine human writing, and who gets flagged?**
 I audited nine open detectors on 5,879 documents written before ChatGPT (November 2022): school essays by English
 learners, by native speakers and by students with disabilities; the TOEFL essays of Liang et al. (2023); public-domain
